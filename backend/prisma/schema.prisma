@@ -1,0 +1,115 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+
+model Project {
+  id               String       @id @default(uuid())
+  name             String
+  description      String?
+  hiddenFromRecent Boolean      @default(false)
+  createdAt        DateTime     @default(now())
+  updatedAt        DateTime     @updatedAt
+
+  files            SourceFile[]
+  dependencies     Dependency[]
+  analysis         AnalysisResult?
+  codeIntelligence CodeIntelligenceReport?
+  chatMessages     ProjectChatMessage[]
+}
+
+model SourceFile {
+  id         String   @id @default(uuid())
+  filePath   String
+  extension  String
+  content    String?
+  projectId  String
+
+  project    Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  imports    Dependency[] @relation("ImportedFile")
+  importedBy Dependency[] @relation("ImportingFile")
+
+  @@unique([projectId, filePath])
+}
+
+model Dependency {
+  id              String @id @default(uuid())
+  projectId       String
+  sourceFileId    String
+  targetFileId    String?
+
+  project         Project    @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  sourceFile      SourceFile @relation("ImportingFile", fields: [sourceFileId], references: [id], onDelete: Cascade)
+  targetFile      SourceFile? @relation("ImportedFile", fields: [targetFileId], references: [id], onDelete: SetNull)
+}
+
+model AnalysisResult {
+  id              String   @id @default(uuid())
+  projectId       String   @unique
+  totalFiles      Int      @default(0)
+  totalImports    Int      @default(0)
+  totalExports    Int      @default(0)
+  createdAt       DateTime @default(now())
+
+  project         Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
+
+model CodeIntelligenceReport {
+  id          String                    @id @default(uuid())
+  projectId   String                    @unique
+  healthScore Int
+  totalIssues Int
+  highCount   Int                       @default(0)
+  mediumCount Int                       @default(0)
+  lowCount    Int                       @default(0)
+  createdAt   DateTime                  @default(now())
+  updatedAt   DateTime                  @updatedAt
+
+  project     Project                   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  findings    CodeIntelligenceFinding[]
+}
+
+model CodeIntelligenceFinding {
+  id          String                 @id @default(uuid())
+  reportId    String
+  projectId   String
+  title       String
+  category    String
+  severity    String
+  filePath    String
+  lineNumber  Int?
+  explanation String
+  impact      String
+  suggestion  String
+  createdAt   DateTime               @default(now())
+
+  report      CodeIntelligenceReport @relation(fields: [reportId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+  @@index([reportId])
+}
+
+model ProjectChatMessage {
+  id              String   @id @default(uuid())
+  projectId       String
+  role            String
+  text            String
+  referencedFiles String[] @default([])
+  model           String?
+  createdAt       DateTime @default(now())
+
+  project         Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@index([projectId, createdAt])
+}

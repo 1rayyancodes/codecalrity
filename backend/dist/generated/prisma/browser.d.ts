@@ -1,0 +1,11 @@
+import * as Prisma from './internal/prismaNamespaceBrowser.js';
+export { Prisma };
+export * as $Enums from './enums.js';
+export * from './enums.js';
+export type Project = Prisma.ProjectModel;
+export type SourceFile = Prisma.SourceFileModel;
+export type Dependency = Prisma.DependencyModel;
+export type AnalysisResult = Prisma.AnalysisResultModel;
+export type CodeIntelligenceReport = Prisma.CodeIntelligenceReportModel;
+export type CodeIntelligenceFinding = Prisma.CodeIntelligenceFindingModel;
+export type ProjectChatMessage = Prisma.ProjectChatMessageModel;
